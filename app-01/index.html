@@ -1,0 +1,346 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f8f6f1">
+  <title>大相撲 力士名鑑</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { font-family: "Yu Gothic", "Hiragino Kaku Gothic ProN", Meiryo, sans-serif; }
+    .modal-open { overflow: hidden; }
+  </style>
+</head>
+<body class="min-h-screen bg-stone-50 text-stone-900 antialiased">
+  <header class="border-b border-stone-200 bg-white">
+    <div class="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+      <p class="mb-2 text-sm font-bold tracking-[0.2em] text-amber-700">SUMO RIKISHI DIRECTORY</p>
+      <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h1 class="text-3xl font-black tracking-tight sm:text-4xl">大相撲 力士名鑑</h1>
+          <p class="mt-2 text-sm text-stone-600">力士を探して、プロフィールをチェックしよう。</p>
+        </div>
+        <p id="result-count" class="text-sm text-stone-500" aria-live="polite"></p>
+      </div>
+    </div>
+  </header>
+
+  <main class="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
+    <section aria-label="力士を検索・絞り込み" class="mb-6 rounded-2xl border border-stone-200 bg-white p-4 shadow-sm sm:p-5">
+      <div class="flex flex-col gap-3 sm:flex-row">
+        <label class="relative block flex-1">
+          <span class="sr-only">力士名、部屋、出身地で検索</span>
+          <span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-stone-400" aria-hidden="true">⌕</span>
+          <input id="search-input" type="search" placeholder="力士名・部屋・出身地で検索" autocomplete="off"
+            class="w-full rounded-xl border border-stone-300 bg-stone-50 py-3 pl-10 pr-4 text-sm outline-none transition focus:border-amber-600 focus:bg-white focus:ring-2 focus:ring-amber-100">
+        </label>
+        <button id="favorites-filter" type="button" aria-pressed="false"
+          class="rounded-xl border border-stone-300 px-4 py-3 text-sm font-bold text-stone-700 transition hover:border-amber-500 hover:bg-amber-50">
+          ☆ 推しのみ表示
+        </button>
+      </div>
+    </section>
+
+    <div id="status-message" role="status" aria-live="polite"
+      class="mb-5 hidden rounded-xl border px-4 py-3 text-sm"></div>
+    <section id="rikishi-list" aria-label="力士一覧"
+      class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"></section>
+    <p id="empty-message" class="hidden rounded-2xl border border-dashed border-stone-300 bg-white px-5 py-12 text-center text-stone-500">
+      条件に合う力士が見つかりませんでした。検索条件を変えてみてください。
+    </p>
+  </main>
+
+  <div id="rikishi-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-stone-950/60 p-4 backdrop-blur-sm"
+    role="dialog" aria-modal="true" aria-labelledby="modal-name">
+    <div class="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white shadow-2xl" role="document">
+      <div class="flex items-start justify-between gap-4 border-b border-stone-100 p-5 sm:p-6">
+        <div>
+          <p class="mb-1 text-xs font-bold tracking-widest text-amber-700">RIKISHI PROFILE</p>
+          <h2 id="modal-name" class="text-2xl font-black"></h2>
+          <p id="modal-rank" class="mt-2 inline-flex rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-900"></p>
+        </div>
+        <button id="modal-close" type="button" aria-label="閉じる"
+          class="rounded-full p-2 text-2xl leading-none text-stone-500 hover:bg-stone-100 hover:text-stone-900">×</button>
+      </div>
+      <dl id="modal-details" class="grid grid-cols-1 gap-x-6 gap-y-4 p-5 sm:grid-cols-2 sm:p-6"></dl>
+      <div class="flex justify-end border-t border-stone-100 p-5 sm:px-6">
+        <button id="modal-favorite" type="button"
+          class="rounded-xl bg-stone-900 px-5 py-3 text-sm font-bold text-white transition hover:bg-stone-700"></button>
+      </div>
+    </div>
+  </div>
+
+  <footer class="mt-12 border-t border-stone-200 bg-white">
+    <div class="mx-auto max-w-7xl px-4 py-5 text-xs text-stone-500 sm:px-6 lg:px-8">
+      データ提供: <a class="underline decoration-stone-300 underline-offset-2 hover:text-amber-800" href="https://sumo-api.com/" target="_blank" rel="noopener noreferrer">Sumo API</a>
+    </div>
+  </footer>
+
+  <script>
+    "use strict";
+
+    const API_URL = "https://sumo-api.com/api/rikishis";
+    const PAGE_SIZE = 100;
+    const FAVORITES_KEY = "sumo-rikishi-favorites";
+    const rikishiList = document.getElementById("rikishi-list");
+    const searchInput = document.getElementById("search-input");
+    const countLabel = document.getElementById("result-count");
+    const statusMessage = document.getElementById("status-message");
+    const emptyMessage = document.getElementById("empty-message");
+    const favoritesFilter = document.getElementById("favorites-filter");
+    const modal = document.getElementById("rikishi-modal");
+    const modalName = document.getElementById("modal-name");
+    const modalRank = document.getElementById("modal-rank");
+    const modalDetails = document.getElementById("modal-details");
+    const modalFavorite = document.getElementById("modal-favorite");
+
+    let rikishis = [];
+    let favorites = readFavorites();
+    let favoritesOnly = false;
+    let selectedRikishi = null;
+    let previouslyFocusedElement = null;
+
+    function readFavorites() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(FAVORITES_KEY) || "[]");
+        return new Set(Array.isArray(saved) ? saved.filter((id) => typeof id === "string" || typeof id === "number").map(String) : []);
+      } catch (error) {
+        console.warn("推し登録を読み込めませんでした。", error);
+        return new Set();
+      }
+    }
+
+    function saveFavorites() {
+      try {
+        localStorage.setItem(FAVORITES_KEY, JSON.stringify(Array.from(favorites)));
+      } catch (error) {
+        console.error("推し登録を保存できませんでした。", error);
+        showStatus("推し登録を保存できませんでした。ブラウザーの保存設定をご確認ください。", "error");
+      }
+    }
+
+    function text(value, fallback = "未登録") {
+      if (value === null || value === undefined || String(value).trim() === "") return fallback;
+      return String(value);
+    }
+
+    function rikishiName(rikishi) {
+      return text(rikishi.shikonaJp || rikishi.shikonaEn || rikishi.name, "名前不明");
+    }
+
+    function rikishiId(rikishi) {
+      const id = rikishi.id ?? rikishi.sumodbId ?? rikishi.nskId;
+      return id === null || id === undefined ? "" : String(id);
+    }
+
+    function showStatus(message, kind = "info") {
+      statusMessage.textContent = message;
+      statusMessage.className = "mb-5 rounded-xl border px-4 py-3 text-sm " +
+        (kind === "error" ? "border-red-200 bg-red-50 text-red-800" : "border-amber-200 bg-amber-50 text-amber-900");
+      statusMessage.classList.remove("hidden");
+    }
+
+    function clearStatus() {
+      statusMessage.textContent = "";
+      statusMessage.classList.add("hidden");
+    }
+
+    async function fetchAllRikishis() {
+      const firstResponse = await fetch(`${API_URL}?limit=${PAGE_SIZE}&skip=0`);
+      if (!firstResponse.ok) throw new Error(`APIエラー (${firstResponse.status})`);
+      const firstPage = await firstResponse.json();
+      if (!firstPage || !Array.isArray(firstPage.records)) {
+        throw new Error("APIの応答形式が想定と異なります（records がありません）。");
+      }
+
+      // APIの実レスポンスは { total, limit, skip, records: [...] }。各ページを集めて検索対象にします。
+      console.log("Sumo API response:", firstPage);
+      const records = firstPage.records.slice();
+      const total = Number.isFinite(Number(firstPage.total)) ? Number(firstPage.total) : records.length;
+      for (let skip = records.length; skip < total; skip += PAGE_SIZE) {
+        const response = await fetch(`${API_URL}?limit=${PAGE_SIZE}&skip=${skip}`);
+        if (!response.ok) throw new Error(`APIエラー (${response.status})`);
+        const page = await response.json();
+        if (!page || !Array.isArray(page.records)) {
+          throw new Error("APIの応答形式が想定と異なります（records がありません）。");
+        }
+        records.push(...page.records);
+      }
+      return records;
+    }
+
+    function makeElement(tag, className, content) {
+      const element = document.createElement(tag);
+      if (className) element.className = className;
+      if (content !== undefined) element.textContent = content;
+      return element;
+    }
+
+    function toggleFavorite(rikishi) {
+      const id = rikishiId(rikishi);
+      if (!id) {
+        showStatus("この力士には登録可能なIDがないため、推し登録できません。", "error");
+        return;
+      }
+      if (favorites.has(id)) favorites.delete(id);
+      else favorites.add(id);
+      saveFavorites();
+      renderRikishis();
+      if (selectedRikishi && rikishiId(selectedRikishi) === id) updateModalFavorite();
+    }
+
+    function favoriteButton(rikishi) {
+      const id = rikishiId(rikishi);
+      const isFavorite = Boolean(id && favorites.has(id));
+      const button = makeElement("button", "shrink-0 rounded-lg px-3 py-2 text-sm font-bold transition " +
+        (isFavorite ? "bg-amber-100 text-amber-900 hover:bg-amber-200" : "bg-stone-100 text-stone-600 hover:bg-stone-200"),
+        isFavorite ? "★ 推し" : "☆ 推し");
+      button.type = "button";
+      button.setAttribute("aria-pressed", String(isFavorite));
+      button.setAttribute("aria-label", `${rikishiName(rikishi)}を${isFavorite ? "推し解除" : "推し登録"}`);
+      button.addEventListener("click", (event) => {
+        event.stopPropagation();
+        toggleFavorite(rikishi);
+      });
+      return button;
+    }
+
+    function openModal(rikishi) {
+      selectedRikishi = rikishi;
+      previouslyFocusedElement = document.activeElement;
+      modalName.textContent = rikishiName(rikishi);
+      modalRank.textContent = text(rikishi.currentRank || rikishi.rank, "番付未登録");
+      modalDetails.replaceChildren();
+
+      const details = [
+        ["部屋", rikishi.heya || rikishi.stable],
+        ["出身地", rikishi.shusshin || rikishi.birthplace],
+        ["身長", rikishi.height ? `${rikishi.height} cm` : null],
+        ["体重", rikishi.weight ? `${rikishi.weight} kg` : null],
+        ["生年月日", rikishi.birthDate ? formatDate(rikishi.birthDate) : null],
+        ["初土俵", rikishi.debut],
+        ["四股名（英語）", rikishi.shikonaEn],
+        ["データ更新日", rikishi.updatedAt ? formatDate(rikishi.updatedAt) : null]
+      ];
+      for (const [label, value] of details) {
+        const item = makeElement("div", "border-b border-stone-100 pb-3");
+        item.append(makeElement("dt", "text-xs font-bold text-stone-500", label));
+        item.append(makeElement("dd", "mt-1 text-sm font-semibold text-stone-900", text(value)));
+        modalDetails.append(item);
+      }
+      updateModalFavorite();
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+      document.body.classList.add("modal-open");
+      document.getElementById("modal-close").focus();
+    }
+
+    function formatDate(value) {
+      const date = new Date(value);
+      return Number.isNaN(date.getTime()) ? text(value) : new Intl.DateTimeFormat("ja-JP", { dateStyle: "long", timeZone: "UTC" }).format(date);
+    }
+
+    function updateModalFavorite() {
+      if (!selectedRikishi) return;
+      const isFavorite = favorites.has(rikishiId(selectedRikishi));
+      modalFavorite.textContent = isFavorite ? "★ 推し登録済み（解除）" : "☆ 推しに登録";
+      modalFavorite.setAttribute("aria-pressed", String(isFavorite));
+    }
+
+    function closeModal() {
+      if (modal.classList.contains("hidden")) return;
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+      document.body.classList.remove("modal-open");
+      selectedRikishi = null;
+      if (previouslyFocusedElement && typeof previouslyFocusedElement.focus === "function") previouslyFocusedElement.focus();
+    }
+
+    function renderRikishis() {
+      const query = searchInput.value.trim().toLocaleLowerCase();
+      const filtered = rikishis.filter((rikishi) => {
+        const searchable = [
+          rikishiName(rikishi), rikishi.shikonaEn, rikishi.heya, rikishi.stable,
+          rikishi.shusshin, rikishi.birthplace, rikishi.currentRank, rikishi.rank
+        ].filter((value) => value !== null && value !== undefined).join(" ").toLocaleLowerCase();
+        return (!query || searchable.includes(query)) && (!favoritesOnly || favorites.has(rikishiId(rikishi)));
+      });
+
+      rikishiList.replaceChildren();
+      for (const rikishi of filtered) {
+        const card = makeElement("article", "group cursor-pointer rounded-2xl border border-stone-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-amber-300 hover:shadow-md");
+        card.setAttribute("aria-label", `${rikishiName(rikishi)}のプロフィール`);
+        card.setAttribute("role", "group");
+        card.addEventListener("click", () => openModal(rikishi));
+
+        const top = makeElement("div", "mb-4 flex items-start justify-between gap-3");
+        const nameBlock = makeElement("div", "min-w-0");
+        const heading = makeElement("h2", "truncate text-lg font-black");
+        const profileButton = makeElement("button", "text-left transition group-hover:text-amber-800", rikishiName(rikishi));
+        profileButton.type = "button";
+        profileButton.setAttribute("aria-label", `${rikishiName(rikishi)}のプロフィールを開く`);
+        heading.append(profileButton);
+        nameBlock.append(heading);
+        nameBlock.append(makeElement("p", "mt-1 text-xs text-stone-500", text(rikishi.shikonaEn, "")));
+        top.append(nameBlock, favoriteButton(rikishi));
+        card.append(top);
+
+        const rank = makeElement("p", "mb-4 inline-flex max-w-full rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-900", text(rikishi.currentRank || rikishi.rank, "番付未登録"));
+        card.append(rank);
+        const facts = makeElement("div", "space-y-2 border-t border-stone-100 pt-3 text-sm");
+        const heya = makeElement("p", "text-stone-700");
+        heya.append(makeElement("span", "mr-2 text-xs font-bold text-stone-400", "部屋"), document.createTextNode(text(rikishi.heya || rikishi.stable)));
+        const birthplace = makeElement("p", "truncate text-stone-700");
+        birthplace.append(makeElement("span", "mr-2 text-xs font-bold text-stone-400", "出身"), document.createTextNode(text(rikishi.shusshin || rikishi.birthplace)));
+        facts.append(heya, birthplace);
+        card.append(facts);
+        rikishiList.append(card);
+      }
+      countLabel.textContent = `${filtered.length.toLocaleString("ja-JP")} / ${rikishis.length.toLocaleString("ja-JP")} 人`;
+      emptyMessage.classList.toggle("hidden", filtered.length !== 0 || rikishis.length === 0);
+    }
+
+    async function loadRikishis() {
+      rikishiList.replaceChildren();
+      countLabel.textContent = "";
+      emptyMessage.classList.add("hidden");
+      showStatus("力士データを読み込み中です…");
+      try {
+        rikishis = await fetchAllRikishis();
+        clearStatus();
+        renderRikishis();
+        if (rikishis.length === 0) showStatus("力士データがありませんでした。", "error");
+      } catch (error) {
+        console.error("力士データの取得に失敗しました。", error);
+        showStatus(`${error.message || "通信に失敗しました。"} ネットワークを確認して、再読み込みしてください。`, "error");
+        const retry = makeElement("button", "mt-3 block rounded-lg bg-red-800 px-4 py-2 font-bold text-white hover:bg-red-700", "再読み込み");
+        retry.type = "button";
+        retry.addEventListener("click", loadRikishis);
+        statusMessage.append(document.createElement("br"), retry);
+      }
+    }
+
+    searchInput.addEventListener("input", renderRikishis);
+    favoritesFilter.addEventListener("click", () => {
+      favoritesOnly = !favoritesOnly;
+      favoritesFilter.setAttribute("aria-pressed", String(favoritesOnly));
+      favoritesFilter.textContent = favoritesOnly ? "★ 推しのみ表示中" : "☆ 推しのみ表示";
+      favoritesFilter.classList.toggle("border-amber-500", favoritesOnly);
+      favoritesFilter.classList.toggle("bg-amber-50", favoritesOnly);
+      renderRikishis();
+    });
+    document.getElementById("modal-close").addEventListener("click", closeModal);
+    modalFavorite.addEventListener("click", () => {
+      if (selectedRikishi) toggleFavorite(selectedRikishi);
+    });
+    modal.addEventListener("click", (event) => {
+      if (event.target === modal) closeModal();
+    });
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") closeModal();
+    });
+
+    loadRikishis();
+  </script>
+</body>
+</html>

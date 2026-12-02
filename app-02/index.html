@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="世界の国旗を見て、国名や首都を当てる4択クイズです。"
+    />
+    <meta name="theme-color" content="#f8fafc" />
+    <title>世界の国旗クイズ</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+  </head>
+  <body class="min-h-screen bg-slate-50 text-slate-800 antialiased">
+    <main class="mx-auto flex min-h-screen w-full max-w-3xl flex-col justify-center px-4 py-6 sm:px-6">
+      <header class="mb-5 text-center sm:mb-7">
+        <p class="mb-2 text-xs font-bold tracking-[0.24em] text-indigo-500">WORLD FLAGS QUIZ</p>
+        <h1 class="text-2xl font-black tracking-tight text-slate-900 sm:text-3xl">世界の国旗クイズ</h1>
+      </header>
+
+      <section
+        id="loading-screen"
+        class="rounded-2xl bg-white p-8 text-center shadow-lg shadow-slate-200/70"
+        aria-live="polite"
+      >
+        <div class="mx-auto mb-4 h-10 w-10 animate-spin rounded-full border-4 border-indigo-100 border-t-indigo-600"></div>
+        <p class="font-semibold text-slate-700">世界の国データを読み込んでいます…</p>
+      </section>
+
+      <section
+        id="error-screen"
+        class="hidden rounded-2xl border border-rose-100 bg-white p-6 text-center shadow-lg shadow-slate-200/70 sm:p-8"
+        aria-live="assertive"
+      >
+        <div class="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-rose-50 text-xl text-rose-600" aria-hidden="true">!</div>
+        <h2 class="text-lg font-bold text-slate-900">データを読み込めませんでした</h2>
+        <p id="error-message" class="mt-2 text-sm leading-6 text-slate-600">
+          通信環境を確認して、もう一度お試しください。
+        </p>
+        <button
+          id="retry-button"
+          type="button"
+          class="mt-6 rounded-xl bg-indigo-600 px-6 py-3 font-bold text-white shadow-sm transition hover:bg-indigo-700 focus:outline-none focus:ring-4 focus:ring-indigo-200"
+        >
+          再試行
+        </button>
+      </section>
+
+      <section
+        id="start-screen"
+        class="hidden rounded-2xl bg-white p-5 shadow-lg shadow-slate-200/70 sm:p-8"
+      >
+        <p class="mb-6 text-center text-sm leading-6 text-slate-600">
+          国旗を見て、国名または首都を当てよう！<br class="sm:hidden" />
+          全10問に挑戦。
+        </p>
+
+        <form id="settings-form" class="space-y-5">
+          <fieldset>
+            <legend class="mb-2 text-sm font-bold text-slate-700">出題モード</legend>
+            <div class="grid grid-cols-2 gap-3">
+              <label class="cursor-pointer">
+                <input class="peer sr-only" type="radio" name="mode" value="country" checked />
+                <span class="flex min-h-14 items-center justify-center rounded-xl border-2 border-slate-200 px-3 text-center text-sm font-bold text-slate-600 transition hover:border-indigo-300 peer-checked:border-indigo-600 peer-checked:bg-indigo-50 peer-checked:text-indigo-700 peer-focus-visible:ring-4 peer-focus-visible:ring-indigo-200">
+                  国名を当てる
+                </span>
+              </label>
+              <label class="cursor-pointer">
+                <input class="peer sr-only" type="radio" name="mode" value="capital" />
+                <span class="flex min-h-14 items-center justify-center rounded-xl border-2 border-slate-200 px-3 text-center text-sm font-bold text-slate-600 transition hover:border-indigo-300 peer-checked:border-indigo-600 peer-checked:bg-indigo-50 peer-checked:text-indigo-700 peer-focus-visible:ring-4 peer-focus-visible:ring-indigo-200">
+                  首都を当てる
+                </span>
+              </label>
+            </div>
+          </fieldset>
+
+          <fieldset>
+            <legend class="mb-2 text-sm font-bold text-slate-700">地域</legend>
+            <select
+              id="region-select"
+              name="region"
+              class="w-full rounded-xl border-2 border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700 outline-none transition focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100"
+            >
+              <option value="all">すべての地域</option>
+              <option value="Asia">アジア</option>
+              <option value="Europe">ヨーロッパ</option>
+              <option value="Africa">アフリカ</option>
+              <option value="Americas">アメリカ大陸</option>
+              <option value="Oceania">オセアニア</option>
+            </select>
+          </fieldset>
+
+          <button
+            id="start-button"
+            type="submit"
+            class="w-full rounded-xl bg-indigo-600 px-6 py-3.5 text-base font-bold text-white shadow-md shadow-indigo-200 transition hover:bg-indigo-700 focus:outline-none focus:ring-4 focus:ring-indigo-200 disabled:cursor-not-allowed disabled:bg-slate-300 disabled:shadow-none"
+          >
+            ゲームスタート
+          </button>
+        </form>
+        <p id="start-error" class="mt-4 hidden text-center text-sm font-semibold text-rose-600" role="alert"></p>
+        <p class="mt-4 text-center text-xs text-slate-400">問題数：10問</p>
+      </section>
+
+      <section
+        id="quiz-screen"
+        class="hidden rounded-2xl bg-white p-4 shadow-lg shadow-slate-200/70 sm:p-6"
+        aria-live="polite"
+      >
+        <div class="mb-4 flex items-center justify-between gap-3">
+          <p id="question-count" class="text-sm font-bold text-slate-600">1 / 10 問目</p>
+          <div class="flex items-center gap-3 text-xs font-bold sm:gap-4 sm:text-sm">
+            <p class="rounded-full bg-indigo-50 px-3 py-1.5 text-indigo-700">
+              正解 <span id="score">0</span>
+            </p>
+            <p class="rounded-full bg-amber-50 px-3 py-1.5 text-amber-700">
+              コンボ <span id="combo">0</span>
+            </p>
+          </div>
+        </div>
+
+        <div class="mb-4 flex justify-center">
+          <div class="flex aspect-[3/2] w-full max-w-sm items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-slate-100 p-2 sm:max-h-56">
+            <img id="flag-image" class="h-full w-full object-contain" alt="出題された国の国旗" />
+            <p id="flag-fallback" class="hidden text-sm font-medium text-slate-500">国旗画像を表示できません</p>
+          </div>
+        </div>
+
+        <h2 id="question-prompt" class="mb-4 text-center text-base font-bold text-slate-800 sm:mb-5 sm:text-lg">
+          この国旗の国名はどれ？
+        </h2>
+        <div id="answer-list" class="grid grid-cols-1 gap-2.5 sm:grid-cols-2 sm:gap-3"></div>
+        <p id="answer-feedback" class="mt-4 min-h-6 text-center text-sm font-semibold" aria-live="polite"></p>
+        <div class="mt-2 flex justify-center">
+          <button
+            id="next-button"
+            type="button"
+            class="hidden rounded-xl bg-indigo-600 px-6 py-3 font-bold text-white shadow-sm transition hover:bg-indigo-700 focus:outline-none focus:ring-4 focus:ring-indigo-200"
+          >
+            次の問題へ
+          </button>
+        </div>
+        <p class="mt-3 text-center text-xs text-slate-400">キーボードの 1〜4 キーでも回答できます</p>
+      </section>
+
+      <section
+        id="result-screen"
+        class="hidden rounded-2xl bg-white p-5 shadow-lg shadow-slate-200/70 sm:p-8"
+      >
+        <div class="text-center">
+          <p class="text-xs font-bold tracking-[0.2em] text-indigo-500">RESULT</p>
+          <h2 class="mt-2 text-2xl font-black text-slate-900">クイズ終了！</h2>
+          <p id="final-score" class="mt-3 text-lg font-bold text-slate-700"></p>
+          <p id="rank-message" class="mt-1 text-sm font-semibold text-indigo-600"></p>
+        </div>
+
+        <div id="review-section" class="mt-7 hidden">
+          <h3 class="mb-3 text-sm font-bold text-slate-700">まちがえた問題を復習しよう</h3>
+          <ul id="review-list" class="max-h-72 space-y-3 overflow-y-auto pr-1"></ul>
+        </div>
+        <p id="perfect-message" class="mt-6 hidden rounded-xl bg-emerald-50 p-4 text-center text-sm font-bold text-emerald-700">
+          全問正解！すばらしい！
+        </p>
+
+        <div class="mt-7 grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <button
+            id="replay-button"
+            type="button"
+            class="rounded-xl bg-indigo-600 px-5 py-3 font-bold text-white transition hover:bg-indigo-700 focus:outline-none focus:ring-4 focus:ring-indigo-200"
+          >
+            同じ設定でもう一度
+          </button>
+          <button
+            id="title-button"
+            type="button"
+            class="rounded-xl border-2 border-slate-200 px-5 py-3 font-bold text-slate-700 transition hover:border-slate-300 hover:bg-slate-50 focus:outline-none focus:ring-4 focus:ring-slate-100"
+          >
+            タイトルに戻る
+          </button>
+        </div>
+      </section>
+
+      <footer class="mt-5 text-center text-xs text-slate-400">
+        国データ：
+        <a
+          href="https://github.com/mledoze/countries"
+          target="_blank"
+          rel="noreferrer"
+          class="underline decoration-slate-300 underline-offset-2 hover:text-slate-600"
+        >REST Countries データセット</a>
+      </footer>
+    </main>
+    <script src="./app.js"></script>
+  </body>
+</html>
