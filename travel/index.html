@@ -14,7 +14,11 @@
   <header class="hero" id="top">
     <div class="topbar">
       <a class="site-logo" href="#top" aria-label="トップへ">SANSU / JOURNEY</a>
-      <div id="google_translate_element" aria-label="Language"></div>
+      <nav class="language-switcher" aria-label="Language">
+        <button type="button" class="language-button is-active" data-lang="ja" aria-pressed="true">JP</button>
+        <button type="button" class="language-button" data-lang="en" aria-pressed="false">EN</button>
+        <button type="button" class="language-button" data-lang="ko" aria-pressed="false">KR</button>
+      </nav>
     </div>
 
     <div class="hero-content">
@@ -124,6 +128,5 @@
   </footer>
 
   <script src="script.js"></script>
-  <script src="https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"></script>
 </body>
 </html>
