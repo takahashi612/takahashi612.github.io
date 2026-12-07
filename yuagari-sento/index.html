@@ -1,0 +1,441 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="東京の銭湯を探して、入浴後に館内で楽しめる定番の一杯を見つけるガイドです。"
+    />
+    <title>東京銭湯 ＆ 湯上がり館内ドリンク</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+  </head>
+  <body class="min-h-screen bg-amber-50/60 text-slate-800 antialiased">
+    <header class="bg-blue-900 text-white shadow-lg">
+      <div
+        class="mx-auto flex max-w-6xl flex-col gap-5 px-4 py-6 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8"
+      >
+        <div>
+          <p class="mb-1 text-xs font-bold tracking-[0.25em] text-blue-200">
+            TOKYO SENTO &amp; AFTER-BATH IN-HOUSE DRINKS
+          </p>
+          <h1 class="text-2xl font-black tracking-tight sm:text-3xl">
+            <span aria-hidden="true">♨</span> 東京銭湯 ＆ 湯上がり館内ドリンク
+          </h1>
+          <p class="mt-2 text-sm text-blue-100 sm:text-base">
+            今日の気分に合う銭湯と、入浴後に館内で味わえる定番の一杯を見つけよう
+          </p>
+        </div>
+        <div
+          class="flex w-fit items-center gap-2 rounded-full border border-blue-700 bg-blue-800 px-4 py-2 text-sm font-semibold text-blue-50"
+          aria-live="polite"
+        >
+          <span aria-hidden="true">♨</span>
+          <span>掲載銭湯</span>
+          <span id="sento-count" class="rounded-full bg-amber-300 px-2.5 py-0.5 font-black text-blue-950">--</span>
+          <span>軒</span>
+        </div>
+      </div>
+    </header>
+
+    <main class="mx-auto max-w-6xl space-y-12 px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
+      <section aria-labelledby="mood-heading">
+        <div class="mb-5">
+          <p class="text-sm font-bold tracking-widest text-amber-700">TODAY’S PICK</p>
+          <h2 id="mood-heading" class="mt-1 text-2xl font-black text-blue-950 sm:text-3xl">
+            今日の気分から「銭湯 ＋ 館内で飲める一杯」を提案
+          </h2>
+          <p class="mt-2 text-slate-600">
+            気分を選ぶと、銭湯と館内で飲める湯上がりの一杯をセットでご提案します。
+          </p>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <button
+            type="button"
+            data-mood="relax"
+            class="rounded-2xl border border-blue-100 bg-white p-4 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-blue-300 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-blue-700 focus:ring-offset-2"
+          >
+            <span class="text-2xl" aria-hidden="true">🛁</span>
+            <span class="mt-2 block font-bold text-blue-950">のんびり癒やされたい</span>
+          </button>
+          <button
+            type="button"
+            data-mood="refresh"
+            class="rounded-2xl border border-blue-100 bg-white p-4 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-blue-300 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-blue-700 focus:ring-offset-2"
+          >
+            <span class="text-2xl" aria-hidden="true">🧖</span>
+            <span class="mt-2 block font-bold text-blue-950">汗を流してスッキリ</span>
+          </button>
+          <button
+            type="button"
+            data-mood="retro"
+            class="rounded-2xl border border-blue-100 bg-white p-4 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-blue-300 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-blue-700 focus:ring-offset-2"
+          >
+            <span class="text-2xl" aria-hidden="true">🏮</span>
+            <span class="mt-2 block font-bold text-blue-950">昭和レトロに浸りたい</span>
+          </button>
+          <button
+            type="button"
+            data-mood="stylish"
+            class="rounded-2xl border border-blue-100 bg-white p-4 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-blue-300 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-blue-700 focus:ring-offset-2"
+          >
+            <span class="text-2xl" aria-hidden="true">✨</span>
+            <span class="mt-2 block font-bold text-blue-950">おしゃれ空間で整う</span>
+          </button>
+        </div>
+        <div class="mt-4 flex justify-center">
+          <button
+            id="random-pick"
+            type="button"
+            class="rounded-full bg-amber-500 px-6 py-3 font-bold text-amber-950 shadow-sm transition hover:bg-amber-400 focus:outline-none focus:ring-2 focus:ring-amber-700 focus:ring-offset-2"
+          >
+            🎲 おまかせで1軒選ぶ
+          </button>
+        </div>
+
+        <div id="recommendation" class="mt-6" aria-live="polite"></div>
+      </section>
+
+      <section aria-labelledby="search-heading">
+        <div class="mb-5">
+          <p class="text-sm font-bold tracking-widest text-amber-700">SENTO LIST</p>
+          <h2 id="search-heading" class="mt-1 text-2xl font-black text-blue-950 sm:text-3xl">
+            銭湯を探す
+          </h2>
+          <p class="mt-2 text-slate-600">エリアや館内ドリンク、キーワードから絞り込めます。</p>
+        </div>
+
+        <div class="grid gap-4 rounded-2xl border border-amber-100 bg-white p-4 shadow-sm md:grid-cols-3 md:p-5">
+          <label class="block text-sm font-bold text-slate-700">
+            エリア
+            <select
+              id="area-filter"
+              class="mt-2 block w-full rounded-xl border border-slate-300 bg-white px-3 py-3 font-normal text-slate-800 outline-none transition focus:border-blue-700 focus:ring-2 focus:ring-blue-100"
+            >
+              <option value="">すべてのエリア</option>
+            </select>
+          </label>
+          <label class="block text-sm font-bold text-slate-700">
+            館内ドリンク種別
+            <select
+              id="category-filter"
+              class="mt-2 block w-full rounded-xl border border-slate-300 bg-white px-3 py-3 font-normal text-slate-800 outline-none transition focus:border-blue-700 focus:ring-2 focus:ring-blue-100"
+            >
+              <option value="">すべての種類</option>
+            </select>
+          </label>
+          <label class="block text-sm font-bold text-slate-700">
+            キーワード
+            <input
+              id="keyword-filter"
+              type="search"
+              placeholder="銭湯・駅・タグ・ドリンク名など"
+              class="mt-2 block w-full rounded-xl border border-slate-300 px-3 py-3 font-normal text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-blue-700 focus:ring-2 focus:ring-blue-100"
+            />
+          </label>
+        </div>
+
+        <div class="mt-5 flex items-center justify-between gap-3">
+          <p id="result-count" class="text-sm font-semibold text-slate-600" aria-live="polite"></p>
+          <button
+            id="clear-filters"
+            type="button"
+            class="shrink-0 rounded-lg px-3 py-2 text-sm font-bold text-blue-800 underline decoration-blue-300 underline-offset-4 hover:text-blue-950 focus:outline-none focus:ring-2 focus:ring-blue-700"
+          >
+            条件をクリア
+          </button>
+        </div>
+        <div id="sento-list" class="mt-3 grid gap-4 md:grid-cols-2" aria-live="polite"></div>
+      </section>
+    </main>
+
+    <footer class="mt-12 border-t border-amber-200 bg-white/70">
+      <div class="mx-auto max-w-6xl px-4 py-6 text-center text-sm text-slate-500 sm:px-6 lg:px-8">
+        ※ドリンクの実際の販売状況や銘柄は施設・時期により異なります。最新の営業時間・料金は各施設公式サイトをご確認ください。
+      </div>
+    </footer>
+
+    <div
+      id="sento-modal"
+      class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="modal-title"
+      aria-hidden="true"
+    >
+      <div class="relative max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-3xl bg-white p-6 shadow-2xl sm:p-8">
+        <button
+          id="modal-close"
+          type="button"
+          aria-label="詳細を閉じる"
+          class="absolute right-4 top-4 flex h-10 w-10 items-center justify-center rounded-full bg-slate-100 text-xl text-slate-600 transition hover:bg-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-700"
+        >
+          ×
+        </button>
+        <div id="modal-content" class="pt-2"></div>
+      </div>
+    </div>
+
+    <script>
+      const DATA_URL = "./sento.json";
+      const moodLabels = {
+        relax: "🛁 のんびり癒やされたい",
+        refresh: "🧖 汗を流してスッキリ",
+        retro: "🏮 昭和レトロに浸りたい",
+        stylish: "✨ おしゃれ空間で整う",
+      };
+
+      const sentoCount = document.querySelector("#sento-count");
+      const recommendation = document.querySelector("#recommendation");
+      const areaFilter = document.querySelector("#area-filter");
+      const categoryFilter = document.querySelector("#category-filter");
+      const keywordFilter = document.querySelector("#keyword-filter");
+      const resultCount = document.querySelector("#result-count");
+      const sentoList = document.querySelector("#sento-list");
+      const modal = document.querySelector("#sento-modal");
+      const modalContent = document.querySelector("#modal-content");
+      const modalClose = document.querySelector("#modal-close");
+      let sentoData = [];
+      let previousFocus = null;
+
+      function makeElement(tag, className, text) {
+        const element = document.createElement(tag);
+        if (className) element.className = className;
+        if (text !== undefined) element.textContent = text;
+        return element;
+      }
+
+      function makeTagList(tags) {
+        const list = makeElement("div", "mt-3 flex flex-wrap gap-2");
+        (tags || []).forEach((tag) => {
+          list.append(makeElement("span", "rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-800", tag));
+        });
+        return list;
+      }
+
+      function makeDrinkBanner(drink) {
+        const banner = makeElement(
+          "div",
+          "mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950"
+        );
+        const label = makeElement("span", "font-bold text-amber-800", "🥤 館内の湯上がり一杯：");
+        banner.append(label, document.createTextNode(drink.name));
+        return banner;
+      }
+
+      function openDetails(sento) {
+        previousFocus = document.activeElement;
+        modalContent.replaceChildren();
+
+        modalContent.append(
+          makeElement("span", "inline-flex rounded-full bg-blue-100 px-3 py-1 text-sm font-bold text-blue-900", sento.area),
+          makeElement("h2", "mt-3 pr-10 text-3xl font-black text-blue-950", sento.name),
+          makeElement("p", "mt-3 text-sm font-semibold text-slate-600", `🚃 ${sento.station}`),
+          makeElement("p", "mt-4 leading-7 text-slate-700", sento.description),
+          makeTagList(sento.tags)
+        );
+        modalContent.querySelector("h2").id = "modal-title";
+
+        const drinkCard = makeElement("section", "mt-6 rounded-2xl border border-amber-200 bg-amber-50 p-5");
+        drinkCard.append(
+          makeElement("p", "text-sm font-bold tracking-wide text-amber-800", "🥤 この銭湯で楽しめる湯上がり一杯"),
+          makeElement("h3", "mt-2 text-xl font-black text-amber-950", sento.drink.name),
+          makeElement("span", "mt-2 inline-flex rounded-full bg-white px-3 py-1 text-xs font-bold text-amber-800", sento.drink.category),
+          makeElement("p", "mt-3 leading-7 text-amber-950", sento.drink.reason)
+        );
+        modalContent.append(drinkCard);
+
+        const mapUrl = `https://www.openstreetmap.org/?mlat=${encodeURIComponent(sento.lat)}&mlon=${encodeURIComponent(sento.lon)}#map=17/${encodeURIComponent(sento.lat)}/${encodeURIComponent(sento.lon)}`;
+        const mapLink = makeElement(
+          "a",
+          "mt-5 inline-flex w-full items-center justify-center rounded-xl bg-blue-900 px-5 py-3 font-bold text-white transition hover:bg-blue-800 focus:outline-none focus:ring-2 focus:ring-blue-700 focus:ring-offset-2",
+          "📍 OpenStreetMapで場所を見る"
+        );
+        mapLink.href = mapUrl;
+        mapLink.target = "_blank";
+        mapLink.rel = "noopener noreferrer";
+        modalContent.append(mapLink);
+
+        modal.classList.remove("hidden");
+        modal.classList.add("flex");
+        modal.setAttribute("aria-hidden", "false");
+        document.body.classList.add("overflow-hidden");
+        modalClose.focus();
+      }
+
+      function closeDetails() {
+        if (modal.classList.contains("hidden")) return;
+        modal.classList.add("hidden");
+        modal.classList.remove("flex");
+        modal.setAttribute("aria-hidden", "true");
+        document.body.classList.remove("overflow-hidden");
+        if (previousFocus instanceof HTMLElement) previousFocus.focus();
+      }
+
+      function makeSentoCard(sento) {
+        const card = makeElement(
+          "article",
+          "group flex cursor-pointer flex-col rounded-2xl border border-amber-100 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-lg focus:outline-none focus:ring-2 focus:ring-blue-700"
+        );
+        card.tabIndex = 0;
+        card.setAttribute("role", "button");
+        card.setAttribute("aria-label", `${sento.name}の詳細を見る`);
+        card.append(
+          makeElement("span", "w-fit rounded-full bg-blue-100 px-3 py-1 text-xs font-bold text-blue-900", sento.area),
+          makeElement("p", "mt-3 text-sm font-semibold text-slate-500", `🚃 ${sento.station}`),
+          makeElement("h3", "mt-1 text-xl font-black text-blue-950 group-hover:text-blue-800", sento.name),
+          makeElement("p", "mt-2 flex-1 leading-6 text-slate-600", sento.description),
+          makeTagList(sento.tags),
+          makeDrinkBanner(sento.drink)
+        );
+        card.addEventListener("click", () => openDetails(sento));
+        card.addEventListener("keydown", (event) => {
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            openDetails(sento);
+          }
+        });
+        return card;
+      }
+
+      function renderList() {
+        const keyword = keywordFilter.value.trim().toLocaleLowerCase("ja");
+        const filtered = sentoData.filter((sento) => {
+          if (areaFilter.value && sento.area !== areaFilter.value) return false;
+          if (categoryFilter.value && sento.drink.category !== categoryFilter.value) return false;
+          if (!keyword) return true;
+
+          const searchableText = [
+            sento.name,
+            sento.area,
+            sento.station,
+            sento.description,
+            ...(sento.tags || []),
+            sento.drink.name,
+          ]
+            .join(" ")
+            .toLocaleLowerCase("ja");
+          return searchableText.includes(keyword);
+        });
+
+        resultCount.textContent = `${filtered.length}軒の銭湯`;
+        sentoList.replaceChildren();
+        if (filtered.length === 0) {
+          sentoList.append(
+            makeElement(
+              "p",
+              "col-span-full rounded-2xl border border-dashed border-amber-300 bg-white/70 px-5 py-10 text-center text-slate-600",
+              "条件に合う銭湯が見つかりませんでした。検索条件を変えてお試しください。"
+            )
+          );
+          return;
+        }
+        filtered.forEach((sento) => sentoList.append(makeSentoCard(sento)));
+      }
+
+      function populateFilters() {
+        const areas = [...new Set(sentoData.map((sento) => sento.area))].sort((a, b) => a.localeCompare(b, "ja"));
+        const categories = [...new Set(sentoData.map((sento) => sento.drink.category))].sort((a, b) => a.localeCompare(b, "ja"));
+
+        areas.forEach((area) => areaFilter.add(new Option(area, area)));
+        categories.forEach((category) => categoryFilter.add(new Option(category, category)));
+      }
+
+      function recommend(mood) {
+        const candidates = mood
+          ? sentoData.filter((sento) => (sento.mood || []).includes(mood))
+          : sentoData;
+        recommendation.replaceChildren();
+        if (candidates.length === 0) {
+          recommendation.append(
+            makeElement("p", "rounded-2xl border border-amber-200 bg-white p-5 text-slate-700", "この気分に合う銭湯が見つかりませんでした。")
+          );
+          return;
+        }
+
+        const sento = candidates[Math.floor(Math.random() * candidates.length)];
+        const card = makeElement("article", "overflow-hidden rounded-3xl border border-blue-100 bg-white shadow-lg");
+        const heading = makeElement("div", "bg-blue-900 px-5 py-4 text-white sm:px-6");
+        heading.append(
+          makeElement("p", "text-sm font-bold text-blue-200", mood ? `${moodLabels[mood]} のおすすめ` : "🎲 今日のおまかせ"),
+          makeElement("h3", "mt-1 text-2xl font-black", sento.name)
+        );
+        const body = makeElement("div", "p-5 sm:p-6");
+        body.append(
+          makeElement("p", "text-sm font-semibold text-slate-500", `${sento.area} ・ 🚃 ${sento.station}`),
+          makeElement("p", "mt-3 leading-7 text-slate-700", sento.description)
+        );
+        const drink = makeElement("div", "mt-5 rounded-2xl border-l-4 border-amber-500 bg-amber-50 p-4 sm:p-5");
+        drink.append(
+          makeElement("p", "text-sm font-bold tracking-wide text-amber-800", "🥤 この銭湯の館内ドリンク："),
+          makeElement("h4", "mt-1 text-xl font-black text-amber-950", sento.drink.name),
+          makeElement("p", "mt-2 leading-6 text-amber-950", sento.drink.reason)
+        );
+        const detailsButton = makeElement(
+          "button",
+          "mt-5 rounded-xl bg-blue-900 px-5 py-3 font-bold text-white transition hover:bg-blue-800 focus:outline-none focus:ring-2 focus:ring-blue-700 focus:ring-offset-2",
+          "詳細を見る"
+        );
+        detailsButton.type = "button";
+        detailsButton.addEventListener("click", () => openDetails(sento));
+        body.append(drink, detailsButton);
+        card.append(heading, body);
+        recommendation.append(card);
+        card.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }
+
+      document.querySelectorAll("[data-mood]").forEach((button) => {
+        button.addEventListener("click", () => recommend(button.dataset.mood));
+      });
+      document.querySelector("#random-pick").addEventListener("click", () => recommend(""));
+      areaFilter.addEventListener("change", renderList);
+      categoryFilter.addEventListener("change", renderList);
+      keywordFilter.addEventListener("input", renderList);
+      document.querySelector("#clear-filters").addEventListener("click", () => {
+        areaFilter.value = "";
+        categoryFilter.value = "";
+        keywordFilter.value = "";
+        renderList();
+        keywordFilter.focus();
+      });
+      modalClose.addEventListener("click", closeDetails);
+      modal.addEventListener("click", (event) => {
+        if (event.target === modal) closeDetails();
+      });
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape") closeDetails();
+      });
+
+      async function loadSentoData() {
+        try {
+          const response = await fetch(DATA_URL);
+          if (!response.ok) {
+            throw new Error(`銭湯データの読み込みに失敗しました (${response.status})`);
+          }
+          const data = await response.json();
+          if (!Array.isArray(data)) {
+            throw new Error("銭湯データの形式が正しくありません。");
+          }
+          sentoData = data;
+          sentoCount.textContent = String(sentoData.length);
+          populateFilters();
+          renderList();
+        } catch (error) {
+          console.error(error);
+          sentoCount.textContent = "!";
+          resultCount.textContent = "データを読み込めませんでした";
+          sentoList.replaceChildren(
+            makeElement(
+              "p",
+              "col-span-full rounded-2xl border border-red-200 bg-red-50 px-5 py-6 text-red-800",
+              "銭湯データを読み込めませんでした。ファイル名と、Live Server などのローカルサーバーで開いていることをご確認ください。"
+            )
+          );
+        }
+      }
+
+      loadSentoData();
+    </script>
+  </body>
+</html>
